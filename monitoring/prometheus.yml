@@ -1,0 +1,36 @@
+# Prometheus scrape configuration (LOCAL run: everything on localhost).
+#
+#   python -m monitoring.collector                         # host metrics  -> :8000
+#   uvicorn sample_app.main:app --port 8001                # shop metrics  -> :8001
+#   prometheus --config.file=monitoring/prometheus.yml     # UI -> :9090
+#
+# Inside docker-compose use docker/prometheus.docker.yml instead (service names, not localhost).
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # CPU / RAM / disk / network of the machine (psutil exporter in this repo)
+  - job_name: "capacity-planner-collector"
+    static_configs:
+      - targets: ["localhost:8000"]
+
+  # Application metrics: request rate, latency, in-flight requests, orders,
+  # registered users, DB size, process CPU/RSS
+  - job_name: "shop-app"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["localhost:8001"]
+
+  # Optional: PostgreSQL internals (connections, transactions, locks...)
+  #   docker run -d -p 9187:9187 -e DATA_SOURCE_NAME="postgresql://shop:shop@host.docker.internal:5432/shop?sslmode=disable" prometheuscommunity/postgres-exporter
+  # - job_name: "postgres"
+  #   static_configs:
+  #     - targets: ["localhost:9187"]
+
+  # Optional: the standard host exporter. If you use it, set
+  #   prometheus.query_preset: node_exporter   in config/config.yaml
+  # - job_name: "node"
+  #   static_configs:
+  #     - targets: ["localhost:9100"]

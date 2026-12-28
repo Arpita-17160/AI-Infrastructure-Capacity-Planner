@@ -1,0 +1,6 @@
+target,model,nominal,empirical,n_calibration,n_test,mean_half_width
+cpu_peak_percent,linear,0.9,0.8,55,55,2.9102116838505694
+ram_peak_gb,prophet,0.9,0.7454545454545455,55,55,0.12322581973838531
+network_peak_mbps,stacking,0.9,0.8909090909090909,55,55,24.15089422339389
+storage_delta_gb,prophet,0.9,0.7636363636363637,55,55,0.006356548076212054
+cost_usd,stacking,0.9,0.9272727272727272,55,55,8.792501702751679

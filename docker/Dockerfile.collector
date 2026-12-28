@@ -1,0 +1,7 @@
+FROM python:3.12-bookworm
+WORKDIR /app
+RUN pip install --no-cache-dir "psutil>=5.9" "prometheus_client>=0.19" "PyYAML>=6.0"
+COPY config ./config
+COPY monitoring ./monitoring
+EXPOSE 8000
+CMD ["python", "-m", "monitoring.collector", "--no-csv"]

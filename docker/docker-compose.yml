@@ -1,0 +1,136 @@
+# Full stack (Phase 4): PostgreSQL + shop + Locust + Prometheus (+ exporters) + API + automation + dashboard
+#
+#   cd docker && docker compose up --build -d      (never use `down -v`: it deletes pgdata / promdata)
+#   Dashboard     http://localhost:3000
+#   API           http://localhost:8080/docs
+#   Shop          http://localhost:8001/docs
+#   Locust UI     http://localhost:8089
+#   Prometheus    http://localhost:9090
+#
+# Then, from the project root, pull the collected metrics into the dataset:
+#   python -m ml.ingest_prometheus --url http://localhost:9090 --hours 24
+name: capacity-planner
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop}
+      POSTGRES_DB: ${POSTGRES_DB:-shop}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  shop:
+    build: { context: .., dockerfile: docker/Dockerfile.shop }
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shop}:${POSTGRES_PASSWORD:-shop}@postgres:5432/${POSTGRES_DB:-shop}
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["8001:8001"]
+
+  locust:
+    build: { context: .., dockerfile: docker/Dockerfile.locust }
+    command: -f /mnt/locust/loadtest/locustfile.py --host http://shop:8001
+    environment:
+      LOCUST_SHAPE: ${LOCUST_SHAPE:-}          # set to "daily" for the daily-cycle shape
+    depends_on: [shop]
+    ports: ["8089:8089"]
+
+  collector:                                    # psutil exporter (CPU/RAM/disk/network of its container)
+    build: { context: .., dockerfile: docker/Dockerfile.collector }
+    ports: ["8000:8000"]
+
+  node-exporter:                                # real host metrics
+    image: prom/node-exporter:v1.8.2
+    pid: host
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro"]
+    ports: ["9100:9100"]
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-shop}:${POSTGRES_PASSWORD:-shop}@postgres:5432/${POSTGRES_DB:-shop}?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=90d
+    volumes:
+      - ./prometheus.docker.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports: ["9090:9090"]
+    depends_on: [shop, collector]
+
+  api:                                          # FastAPI backend (never connects to PostgreSQL; reads Prometheus + files)
+    build: { context: .., dockerfile: docker/Dockerfile.api }
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      LOG_FORMAT: json
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-120}
+      RATE_LIMIT_TRUST_PROXY: "true"            # behind the nginx proxy: rate-limit per real client
+    volumes:
+      - ../data:/app/data
+      - ../models:/app/models
+    healthcheck:
+      # healthy only when /ready is 200 = API up AND models loaded (503 otherwise)
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s                        # first start may train the initial model (API is the only process allowed to)
+    restart: unless-stopped
+    depends_on:
+      prometheus: { condition: service_started }
+    ports: ["8080:8080"]
+
+  automation:                                   # ingestion, drift, alert and ML jobs (python -m ops.scheduler)
+    build: { context: .., dockerfile: docker/Dockerfile.api }
+    command: ["python", "-m", "ops.scheduler"]
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      API_URL: http://api:8080
+      LOG_FORMAT: json
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      WAIT_FOR_API: "true"                      # also polls /ready itself (belt and braces)
+      API_WAIT_TIMEOUT: "900"
+    volumes:
+      - ../data:/app/data
+      - ../models:/app/models
+    healthcheck:                                # 
+      # healthy while the loop keeps touching its heartbeat file (a long job may pause it, hence 20 min)
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/scheduler.heartbeat')<1200 else 1)"]
+      start_period: 60s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      prometheus: { condition: service_started }
+      api: { condition: service_healthy }       # waits until the API has its model
+    restart: unless-stopped
+
+  frontend:                                     # React dashboard served by nginx; /api/* is proxied to the api service
+    build: { context: ../frontend }
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    ports: ["3000:80"]
+
+volumes:
+  pgdata:
+  promdata:

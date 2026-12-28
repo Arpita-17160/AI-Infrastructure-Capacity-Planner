@@ -1,0 +1,13 @@
+# Runtime dependencies of the API + automation containers (no locust / psycopg / pytest).
+pandas>=2.0
+numpy>=1.26
+psutil>=5.9
+PyYAML>=6.0
+scikit-learn>=1.3
+xgboost>=2.0
+prophet>=1.1
+joblib>=1.3
+fastapi>=0.110
+uvicorn>=0.27
+matplotlib>=3.7
+scipy>=1.10

@@ -1,0 +1,211 @@
+# ---------------------------------------------------------------
+# AI Infrastructure Capacity Planner - central configuration
+# Edit values here; nothing below is hard-coded in the Python code.
+# ---------------------------------------------------------------
+
+# Current infrastructure (the server the company runs today)
+infrastructure:
+  cpu_cores: 8
+  ram_gb: 16
+  storage_gb: 500
+  network_mbps: 1000        # 1 Gbps
+
+# Bottleneck thresholds, in % of capacity (used in the capacity-analysis phase)
+thresholds:
+  cpu:     { warning: 70, critical: 80 }
+  ram:     { warning: 75, critical: 90 }
+  storage: { warning: 75, critical: 85 }
+  network: { warning: 70, critical: 85 }
+
+# Assumptions used to turn "users" into "traffic"
+workload:
+  forecast_months: 12
+  # Fraction of all users who are active on a given day
+  daily_active_ratio: 0.35
+  # Fraction of daily-active users online at the same time during the peak hour
+  peak_concurrency_ratio: 0.12
+  # Peak requests/sec is this many times the daily-average requests/sec
+  peak_to_average_factor: 3.0
+  # Feature adoption ramps linearly from initial_adoption to 100%
+  initial_adoption: 0.30
+  adoption_ramp_months: 6
+  # If the user does not give messages/day, assume this many messages per request
+  default_messages_per_request: 0.25
+  # Fallback baseline traffic per user if no historical dataset is available
+  fallback_baseline_rps_per_user: 0.002
+  # Resource cost of one NEW-feature request relative to one typical existing
+  # request. 1.0 = same cost. Chat/websocket messages are usually lighter
+  # (try 0.2-0.5); calibrate this with a load test of the real feature.
+  feature_request_weight: 1.0
+
+# Synthetic historical dataset (Phase 3) - used until you have real Prometheus data
+dataset:
+  days: 365
+  start_date: "2025-09-01"
+  start_users: 6000
+  monthly_user_growth_pct: 4.5
+  seed: 42
+
+# Metrics collector (Phase 2)
+monitoring:
+  exporter_port: 8000
+  scrape_interval_seconds: 5
+  storage_path: "/"                 # disk whose usage is reported as storage_used_gb
+  database_path: null               # file or folder whose size is reported as database_size_gb
+  live_metrics_csv: "data/live_metrics.csv"
+
+# ML forecasting (Phase 6)
+forecasting:
+  validation_fraction: 0.30        # last 30% of days held out for model comparison
+  models_dir: "models"
+  candidate_models: ["linear", "xgboost", "hybrid", "prophet", "stacking"]
+  # folds for the stacking model's out-of-fold meta-training (chronological, never shuffled)
+  stacking_folds: 5
+  seed: 42
+  # Phase 2 - prediction intervals (split conformal on the hold-out, see ml/uncertainty.py)
+  intervals:
+    coverage: 0.9                    # forecast() reports a 90% interval: <col>_lower / <col>_upper
+    # Inflate the interval where drivers exceed the training maximum:
+    #   width *= 1 + extrapolation_widening * (driver / training_max - 1)   (heuristic; 0 disables)
+    extrapolation_widening: 1.0
+
+# Capacity analysis & recommendations (Phases 7-9)
+capacity_planning:
+  # Start procurement this many months before a resource becomes critical
+  lead_time_months: 1
+  # Standard sizes you can actually buy. Upgrades are rounded UP to the next tier.
+  # Replace with your provider's real instance / disk / bandwidth options.
+  tiers:
+    cpu_cores:    [2, 4, 8, 16, 32, 48, 64, 96, 128]
+    ram_gb:       [4, 8, 16, 32, 64, 128, 256, 512, 1024]
+    storage_gb:   [100, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    network_mbps: [100, 500, 1000, 2500, 5000, 10000, 25000, 40000, 100000]
+
+recommendations:
+  # Traffic growing by this factor over the horizon triggers caching / load-balancing advice
+  traffic_growth_factor_trigger: 2.0
+  # Storage growing by this % over the horizon triggers database-growth advice
+  storage_growth_pct_trigger: 30
+
+# REST API (Phase 10)
+api:
+  host: "127.0.0.1"
+  port: 8080                        # 8000 is used by the metrics collector
+  # Browser origins allowed to call the API (the React dev server / vite preview, Phase 3)
+  cors_origins: ["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"]
+  # The most recent /forecast result is saved here so GET /capacity and
+  # GET /recommendations survive an API restart
+  last_analysis_path: "data/last_analysis.json"
+  # Phase 4 - per-client limits. /health is exempt. Behind a reverse proxy set trust_proxy_headers
+  # (or RATE_LIMIT_TRUST_PROXY=true) so the real client IP from X-Forwarded-For is used.
+  rate_limit:
+    enabled: true
+    requests: 120               # any request, per client per window
+    post_requests: 20           # POST /forecast and other writes (they run the ML pipeline)
+    window_seconds: 60
+    trust_proxy_headers: false
+
+# ---------------------------------------------------------------
+# Phase 1 - real workload integration
+# ---------------------------------------------------------------
+
+# Where the real metrics come from (Prometheus scraping the collector / node_exporter / shop app)
+prometheus:
+  url: "http://localhost:9090"
+  step_seconds: 60                  # query resolution; hourly rows are aggregated from it
+  min_hour_coverage: 0.5            # drop an hour if < 50% of its expected samples exist
+  query_preset: collector           # collector | node_exporter   (which host-metrics source)
+  # How the samples inside an hour are reduced to one value
+  aggregation:
+    users: last
+    requests_per_second: mean
+    cpu_usage_percent: mean
+    memory_usage_gb: mean
+    memory_usage_percent: mean
+    storage_used_gb: last
+    network_mbps: mean
+    database_size_gb: last
+  # PromQL per dataset column. App metrics (users, rps, db size) are the same in both presets.
+  queries:
+    app:
+      users: 'max(shop_registered_users{job="shop-app"})'
+      requests_per_second: 'sum(rate(shop_http_requests_total{job="shop-app"}[1m]))'
+      database_size_gb: 'max(shop_database_size_bytes{job="shop-app"}) / 1024^3'
+    collector:
+      cpu_usage_percent: 'max(cpu_usage_percent{job="capacity-planner-collector"})'
+      memory_usage_gb: 'max(memory_usage_gb{job="capacity-planner-collector"})'
+      memory_usage_percent: 'max(memory_usage_percent{job="capacity-planner-collector"})'
+      storage_used_gb: 'max(storage_used_gb{job="capacity-planner-collector"})'
+      network_mbps: 'max(network_mbps{job="capacity-planner-collector"})'
+    node_exporter:
+      cpu_usage_percent: '100 - avg(rate(node_cpu_seconds_total{job="node",mode="idle"}[1m])) * 100'
+      memory_usage_gb: 'max(node_memory_MemTotal_bytes{job="node"} - node_memory_MemAvailable_bytes{job="node"}) / 1024^3'
+      memory_usage_percent: '100 * (1 - max(node_memory_MemAvailable_bytes{job="node"}) / max(node_memory_MemTotal_bytes{job="node"}))'
+      storage_used_gb: 'max(node_filesystem_size_bytes{job="node",mountpoint="/"} - node_filesystem_avail_bytes{job="node",mountpoint="/"}) / 1024^3'
+      network_mbps: 'sum(rate(node_network_receive_bytes_total{job="node",device!="lo"}[1m]) + rate(node_network_transmit_bytes_total{job="node",device!="lo"}[1m])) * 8 / 1e6'
+
+# The historical dataset the ML pipeline trains on (synthetic + real rows, told apart by a `source` column)
+history:
+  path: "data/historical_metrics.csv"
+  # source="auto" (the default for load_historical): once the dataset holds at least this many
+  # COMPLETE days of real (prometheus) data, train on real data only; before that, use the
+  # synthetic baseline. Real and synthetic data are never mixed in "auto" - their scales differ.
+  min_real_days: 30
+
+# Phase 2 - drift detection (ml/drift.py). Statuses: ok < warning < drift
+drift:
+  min_days: 7                        # fewer new days than this -> "insufficient_data"
+  psi: { warning: 0.10, drift: 0.25 }          # population stability index of driver features
+  ks_alpha: 0.01                               # two-sample KS test significance
+  out_of_range_warning_pct: 25                 # % of new days with a driver above the training max
+  rmse_ratio: { warning: 1.5, drift: 2.5 }     # recent RMSE / hold-out RMSE of the model in use
+  bias_ratio: { warning: 0.5, drift: 1.0 }     # |mean error| / hold-out RMSE
+  interval_coverage: { warning: 0.75, drift: 0.60 }   # share of actuals inside the 90% interval
+
+# ---------------------------------------------------------------
+# Phase 4 - production readiness & automation
+# ---------------------------------------------------------------
+logging:
+  level: INFO                        # LOG_LEVEL
+  format: text                       # text | json   (LOG_FORMAT; the Docker images use json)
+
+ops:
+  db_path: "data/ops.db"             # SQLite: alerts, drift history, pipeline runs (OPS_DB_PATH)
+
+automation:                          # python -m ops.scheduler
+  ingest:
+    interval_minutes: 15
+    max_hours_per_run: 72            # catch-up window after downtime (older gaps need a manual --start)
+    min_rows_per_run_warning: 1
+  drift:
+    interval_hours: 6
+  alerts:
+    interval_minutes: 5
+  ml:
+    interval_hours: 24
+    retrain_min_new_days: 7          # complete real days since the active model's training data ended
+    keep_versions: 5                 # retained in models/versions (the active + previous are never pruned)
+    promotion:                       # a candidate is promoted ONLY if all of these hold
+      min_skill: 0.0                 # beats the best naive baseline on every resource (skill > min_skill)
+      rmse_tolerance_pct: 25         # hard limit per resource vs the active model, scored on days neither has seen
+      mean_rmse_ratio_max: 1.05      # and on average over all resources the candidate may be at most 5% worse
+                                     # (a 1-3 week head-to-head is noisy: one resource +15% is usually noise)
+      max_targets_worse: 0           # resources where it may be worse than the active model
+
+alerts:
+  capacity_exhaustion:
+    critical_within_months: 1        # demand exceeds capacity within this many months  -> critical
+    high_within_months: 3            #                                                  -> high
+  ingest_failures_before_alert: 3    # consecutive failed ingest runs
+  stale_data_hours: 6                # no new real hour for this long while real data exists
+
+# Unit prices for cost projections. PLACEHOLDERS - replace with your provider's real prices.
+cost:
+  unit_monthly_usd:
+    cpu_core: 25.0
+    ram_gb: 4.0
+    storage_gb: 0.10
+    network_mbps: 0.50
+  scale_out:
+    target_utilization_pct: 70       # nodes needed so each runs at or below this utilisation
+    factor_threshold: 4              # CPU/RAM/network needing >= this multiple of today's size -> prefer scale-out

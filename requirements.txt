@@ -1,0 +1,21 @@
+# Phases 1-10 + real workload integration (current). Later phases add nothing to Python deps until Docker/Kubernetes;
+# optional: tensorflow or torch (LSTM comparison).
+pandas>=2.0
+numpy>=1.26
+psutil>=5.9
+prometheus_client>=0.19
+PyYAML>=6.0
+scikit-learn>=1.3
+xgboost>=2.0
+prophet>=1.1
+joblib>=1.3
+fastapi>=0.110
+uvicorn>=0.27
+httpx>=0.27
+pytest>=8.0
+# --- real workload integration: sample shop, load test, PostgreSQL driver
+psycopg[binary,pool]>=3.1
+locust>=2.20
+# --- Phase 2 (ML improvements): evaluation plot; scipy (drift tests) already comes with scikit-learn
+matplotlib>=3.7
+scipy>=1.10

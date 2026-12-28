@@ -1,0 +1,68 @@
+{
+  "trained_through": "2026-08-31",
+  "ranking": {
+    "cpu_peak_percent": [
+      "linear",
+      "stacking",
+      "prophet",
+      "hybrid",
+      "xgboost"
+    ],
+    "ram_peak_gb": [
+      "prophet",
+      "hybrid",
+      "linear",
+      "stacking",
+      "xgboost"
+    ],
+    "network_peak_mbps": [
+      "stacking",
+      "linear",
+      "prophet",
+      "hybrid",
+      "xgboost"
+    ],
+    "storage_delta_gb": [
+      "prophet",
+      "linear",
+      "hybrid",
+      "xgboost",
+      "stacking"
+    ],
+    "cost_usd": [
+      "stacking",
+      "linear",
+      "hybrid",
+      "prophet",
+      "xgboost"
+    ]
+  },
+  "interval_coverage": 0.9,
+  "feature_ranges": {
+    "avg_rps": [
+      18.921666666666663,
+      42.42125
+    ],
+    "network_peak_mbps": [
+      239.7015,
+      550.4814999999999
+    ],
+    "users": [
+      5987.833333333333,
+      10175.166666666666
+    ],
+    "storage_gb": [
+      220.385,
+      312.656
+    ]
+  },
+  "current_state": {
+    "users": 9954.448611111111,
+    "avg_rps": 37.605041666666665,
+    "cpu_peak_percent": 55.54155,
+    "ram_peak_gb": 12.519799999999998,
+    "network_peak_mbps": 474.4496833333334,
+    "storage_gb": 312.656,
+    "cost_usd": 2065.1762083333333
+  }
+}

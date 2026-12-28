@@ -1,0 +1,15 @@
+# Used by both the `api` and the `automation` services (same code, different command).
+FROM python:3.12-bookworm
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1
+COPY docker/requirements.api.txt ./requirements.api.txt
+RUN pip install --no-cache-dir -r requirements.api.txt
+COPY config ./config
+COPY backend ./backend
+COPY ml ./ml
+COPY ops ./ops
+COPY recommendations ./recommendations
+COPY monitoring ./monitoring
+# data/ and models/ are bind-mounted by docker-compose (so trained models and history persist on the host)
+EXPOSE 8080
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8080"]

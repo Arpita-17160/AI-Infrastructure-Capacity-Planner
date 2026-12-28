@@ -1,0 +1,26 @@
+# Prometheus scrape configuration for docker-compose (targets are service names).
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "capacity-planner-collector"   # psutil collector (used with query_preset: collector)
+    static_configs:
+      - targets: ["collector:8000"]
+
+  - job_name: "node"                          # real host/VM metrics (query_preset: node_exporter)
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  - job_name: "shop-app"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["shop:8001"]
+
+  - job_name: "postgres"
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,261 @@
+{
+  "summary": {
+    "PASS": 39,
+    "WARN": 2,
+    "FAIL": 1
+  },
+  "results": [
+    {
+      "section": "targets",
+      "check": "job 'capacity-planner-collector'",
+      "status": "PASS",
+      "detail": "up, http://localhost:8000/metrics, last scrape 0.7s ago, took 2.0 ms"
+    },
+    {
+      "section": "targets",
+      "check": "job 'shop-app'",
+      "status": "PASS",
+      "detail": "up, http://localhost:8001/metrics, last scrape 0.6s ago, took 3.7 ms"
+    },
+    {
+      "section": "host",
+      "check": "cpu_usage_percent",
+      "status": "PASS",
+      "detail": "now 9.60; 27 samples/10m, range 0.40..9.80; psutil 7.90 (diff 1.70)"
+    },
+    {
+      "section": "host",
+      "check": "memory_usage_percent",
+      "status": "PASS",
+      "detail": "now 12.00; 27 samples/10m, range 10.60..12.90; psutil 12.80 (diff 0.80)"
+    },
+    {
+      "section": "host",
+      "check": "memory_usage_gb",
+      "status": "PASS",
+      "detail": "now 0.47; 27 samples/10m, range 0.41..0.50; psutil 0.50 (diff 0.03)"
+    },
+    {
+      "section": "host",
+      "check": "storage_used_gb",
+      "status": "PASS",
+      "detail": "now 6.87; 27 samples/10m, range 6.86..6.87; psutil 6.87 (diff 0.00)"
+    },
+    {
+      "section": "host",
+      "check": "disk_usage_percent",
+      "status": "PASS",
+      "detail": "now 42.60; 27 samples/10m, range 42.60..42.60; psutil 42.60 (diff 0.00)"
+    },
+    {
+      "section": "host",
+      "check": "network_mbps",
+      "status": "PASS",
+      "detail": "now 1.77; 27 samples/10m, range 0.05..1.77"
+    },
+    {
+      "section": "host",
+      "check": "disk_read_mb",
+      "status": "PASS",
+      "detail": "now 0.00; 27 samples/10m, range 0.00..0.16"
+    },
+    {
+      "section": "host",
+      "check": "disk_write_mb",
+      "status": "PASS",
+      "detail": "now 0.65; 27 samples/10m, range 0.01..9.13"
+    },
+    {
+      "section": "host",
+      "check": "network_mbps non-zero",
+      "status": "PASS",
+      "detail": "peak 1.774 Mbps"
+    },
+    {
+      "section": "host",
+      "check": "RAM total vs config.infrastructure.ram_gb",
+      "status": "WARN",
+      "detail": "this machine 3.9 GB, config says 16 GB (utilisation % is machine-relative; GB is converted against config capacity)"
+    },
+    {
+      "section": "host",
+      "check": "CPU cores vs config.infrastructure.cpu_cores",
+      "status": "WARN",
+      "detail": "this machine 1 cores, config says 8"
+    },
+    {
+      "section": "app",
+      "check": "shop_http_requests_total",
+      "status": "PASS",
+      "detail": "2983 requests counted since process start"
+    },
+    {
+      "section": "app",
+      "check": "request rate (req/s)",
+      "status": "PASS",
+      "detail": "4.92 req/s over 600s"
+    },
+    {
+      "section": "app",
+      "check": "request rate by route",
+      "status": "PASS",
+      "detail": "/products/{product_id}=1.48, /products=1.27, /users/{user_id}/cart/items=0.95, /users/{user_id}/cart=0.38, /users/{user_id}/checkout=0.37, /products/search=0.25"
+    },
+    {
+      "section": "app",
+      "check": "latency p50",
+      "status": "PASS",
+      "detail": "2.8 ms"
+    },
+    {
+      "section": "app",
+      "check": "latency p95",
+      "status": "PASS",
+      "detail": "10000.0 ms"
+    },
+    {
+      "section": "app",
+      "check": "latency p99",
+      "status": "PASS",
+      "detail": "10000.0 ms"
+    },
+    {
+      "section": "app",
+      "check": "latency mean",
+      "status": "PASS",
+      "detail": "1525.6 ms"
+    },
+    {
+      "section": "app",
+      "check": "histogram +Inf bucket == count",
+      "status": "PASS",
+      "detail": "2983.0 vs 2983.0"
+    },
+    {
+      "section": "app",
+      "check": "requests_total == histogram count",
+      "status": "PASS",
+      "detail": "2983 vs 2983 (small difference = request in flight at scrape time)"
+    },
+    {
+      "section": "app",
+      "check": "error rate 5xx (server errors)",
+      "status": "FAIL",
+      "detail": "4.52% (0.222/s)"
+    },
+    {
+      "section": "app",
+      "check": "error rate 4xx (client errors)",
+      "status": "PASS",
+      "detail": "0.00% (0.000/s)"
+    },
+    {
+      "section": "app",
+      "check": "status codes seen",
+      "status": "PASS",
+      "detail": "200:2018, 201:244, 204:563, 400:3, 404:4, 409:1, 422:1, 500:149"
+    },
+    {
+      "section": "app",
+      "check": "in-flight requests",
+      "status": "PASS",
+      "detail": "0.00"
+    },
+    {
+      "section": "app",
+      "check": "registered users (planner driver)",
+      "status": "PASS",
+      "detail": "21.00"
+    },
+    {
+      "section": "app",
+      "check": "orders in DB",
+      "status": "PASS",
+      "detail": "215.00"
+    },
+    {
+      "section": "app",
+      "check": "database size",
+      "status": "PASS",
+      "detail": "8.51 MB"
+    },
+    {
+      "section": "app",
+      "check": "DB pool size",
+      "status": "PASS",
+      "detail": "4.00"
+    },
+    {
+      "section": "app",
+      "check": "DB pool requests waiting",
+      "status": "PASS",
+      "detail": "0.00"
+    },
+    {
+      "section": "app",
+      "check": "app process RSS",
+      "status": "PASS",
+      "detail": "69.65 MB"
+    },
+    {
+      "section": "app",
+      "check": "app process CPU (cores)",
+      "status": "PASS",
+      "detail": "0.01"
+    },
+    {
+      "section": "app",
+      "check": "Prometheus count vs Locust count",
+      "status": "PASS",
+      "detail": "Prometheus 2983, Locust 2919 (diff -64 = 2.19%, allowed lag 78); Locust failures 161"
+    },
+    {
+      "section": "queries",
+      "check": "users",
+      "status": "PASS",
+      "detail": "1 series, value 21.000"
+    },
+    {
+      "section": "queries",
+      "check": "requests_per_second",
+      "status": "PASS",
+      "detail": "1 series, value 10.400"
+    },
+    {
+      "section": "queries",
+      "check": "database_size_gb",
+      "status": "PASS",
+      "detail": "1 series, value 0.008"
+    },
+    {
+      "section": "queries",
+      "check": "cpu_usage_percent",
+      "status": "PASS",
+      "detail": "1 series, value 9.600"
+    },
+    {
+      "section": "queries",
+      "check": "memory_usage_gb",
+      "status": "PASS",
+      "detail": "1 series, value 0.468"
+    },
+    {
+      "section": "queries",
+      "check": "memory_usage_percent",
+      "status": "PASS",
+      "detail": "1 series, value 12.000"
+    },
+    {
+      "section": "queries",
+      "check": "storage_used_gb",
+      "status": "PASS",
+      "detail": "1 series, value 6.869"
+    },
+    {
+      "section": "queries",
+      "check": "network_mbps",
+      "status": "PASS",
+      "detail": "1 series, value 1.774"
+    }
+  ]
+}

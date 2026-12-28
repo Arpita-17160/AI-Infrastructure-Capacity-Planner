@@ -1,0 +1,7 @@
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+.venv
+frontend/dist
+phase1_run_artifacts
+notebooks

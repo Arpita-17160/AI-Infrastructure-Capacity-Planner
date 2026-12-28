@@ -1,0 +1,7 @@
+FROM python:3.12-bookworm
+WORKDIR /app
+RUN pip install --no-cache-dir "fastapi>=0.110" "uvicorn>=0.27" "psycopg[binary,pool]>=3.1" "prometheus_client>=0.19"
+COPY sample_app ./sample_app
+EXPOSE 8001
+# ONE worker on purpose: prometheus_client's registry is per process
+CMD ["uvicorn", "sample_app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
